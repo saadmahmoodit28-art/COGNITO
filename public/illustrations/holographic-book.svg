@@ -1,0 +1,17 @@
+<svg width="240" height="180" viewBox="0 0 240 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="bookGlow" cx="50%" cy="55%" r="48%">
+      <stop offset="0%" stop-color="#00D9FF" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#020817" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pageGrad" x1="45" y1="50" x2="195" y2="145" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#147BFF"/>
+      <stop offset="100%" stop-color="#00D9FF"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="120" cy="108" rx="90" ry="56" fill="url(#bookGlow)"/>
+  <path d="M44 68C70 58 98 62 120 76C142 62 170 58 196 68V134C170 124 142 128 120 142C98 128 70 124 44 134V68Z" fill="#0B2042" stroke="url(#pageGrad)" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M120 76V142" stroke="#00D9FF" stroke-width="2"/>
+  <path d="M62 84H102M62 98H98M62 112H92M138 84H178M142 98H178M148 112H178" stroke="#A7B8D0" stroke-width="2" stroke-linecap="round" stroke-opacity="0.7"/>
+  <path d="M120 34L124 44L134 48L124 52L120 62L116 52L106 48L116 44L120 34Z" fill="#00D9FF"/>
+</svg>

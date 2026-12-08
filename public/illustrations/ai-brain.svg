@@ -1,0 +1,20 @@
+<svg width="240" height="180" viewBox="0 0 240 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="brainGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#176BFF" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#020817" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="neuralGrad" x1="40" y1="30" x2="200" y2="150" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#147BFF"/>
+      <stop offset="100%" stop-color="#00D9FF"/>
+    </linearGradient>
+  </defs>
+  <circle cx="120" cy="90" r="82" fill="url(#brainGlow)"/>
+  <path d="M90 52C70 52 56 68 58 88C51 96 53 114 66 122C71 134 86 140 100 134C108 138 116 138 120 132C124 138 132 138 140 134C154 140 169 134 174 122C187 114 189 96 182 88C184 68 170 52 150 52C143 42 131 38 120 44C109 38 97 42 90 52Z" fill="#0B2042" stroke="url(#neuralGrad)" stroke-width="2.5"/>
+  <path d="M120 44V132M88 70C98 76 108 76 118 70M122 70C132 76 142 76 152 70M78 100C92 104 106 102 118 94M122 94C134 102 148 104 162 100" stroke="#00D9FF" stroke-width="2" stroke-linecap="round" stroke-opacity="0.8"/>
+  <circle cx="88" cy="70" r="4" fill="#00D9FF"/>
+  <circle cx="152" cy="70" r="4" fill="#147BFF"/>
+  <circle cx="120" cy="88" r="5" fill="#00D9FF"/>
+  <circle cx="78" cy="100" r="4" fill="#147BFF"/>
+  <circle cx="162" cy="100" r="4" fill="#00D9FF"/>
+</svg>

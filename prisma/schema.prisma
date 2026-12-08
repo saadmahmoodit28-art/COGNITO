@@ -1,0 +1,316 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  name          String?
+  email         String         @unique
+  passwordHash  String?
+  image         String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  accounts      Account[]
+  sessions      Session[]
+  settings      UserSetting?
+  documents     Document[]
+  chunks        DocumentChunk[]
+  summaries     Summary[]
+  flashcardSets FlashcardSet[]
+  flashcards    Flashcard[]
+  quizzes       Quiz[]
+  quizQuestions QuizQuestion[]
+  quizAttempts  QuizAttempt[]
+  qaSets        QASet[]
+  qaItems       QAItem[]
+  audioAssets   AudioAsset[]
+  tutorMessages TutorMessage[]
+  activityLogs  ActivityLog[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UserSetting {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  interfaceLanguage String   @default("en")
+  defaultOutputLang String   @default("en")
+  defaultVoiceSpeed Float    @default(1.0)
+  storageQuotaBytes Int      @default(104857600)
+  updatedAt         DateTime @updatedAt
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Document {
+  id             String          @id @default(cuid())
+  userId         String
+  title          String
+  fileName       String
+  fileType       String
+  fileSizeBytes  Int             @default(0)
+  language       String          @default("en")
+  pageCount      Int             @default(1)
+  wordCount      Int             @default(0)
+  readingTimeMin Int             @default(1)
+  extractedText  String
+  keyTopicsJson  String          @default("[]")
+  tagsJson       String          @default("[]")
+  isFavorite     Boolean         @default(false)
+  status         String          @default("READY")
+  isDemo         Boolean         @default(false)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chunks         DocumentChunk[]
+  summaries      Summary[]
+  flashcardSets  FlashcardSet[]
+  quizzes        Quiz[]
+  qaSets         QASet[]
+  audioAssets    AudioAsset[]
+  tutorMessages  TutorMessage[]
+  activityLogs   ActivityLog[]
+
+  @@index([userId, createdAt])
+}
+
+model DocumentChunk {
+  id           String   @id @default(cuid())
+  documentId   String
+  userId       String
+  chunkIndex   Int
+  pageOrSlide  String   @default("Page 1")
+  sectionTitle String   @default("Section 1")
+  content      String
+  wordCount    Int      @default(0)
+  document     Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, chunkIndex])
+  @@index([userId])
+}
+
+model Summary {
+  id             String   @id @default(cuid())
+  documentId     String
+  userId         String
+  mode           String   @default("SHORT")
+  language       String   @default("en")
+  content        String
+  keyTermsJson   String   @default("[]")
+  sourceRefsJson String   @default("[]")
+  isDemo         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  document       Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, documentId])
+}
+
+model FlashcardSet {
+  id         String      @id @default(cuid())
+  documentId String
+  userId     String
+  title      String
+  difficulty String      @default("medium")
+  language   String      @default("en")
+  isDemo     Boolean     @default(false)
+  createdAt  DateTime    @default(now())
+  document   Document    @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cards      Flashcard[]
+
+  @@index([userId, documentId])
+}
+
+model Flashcard {
+  id             String       @id @default(cuid())
+  setId          String
+  userId         String
+  front          String
+  back           String
+  sourceRef      String       @default("Page 1")
+  box            Int          @default(1)
+  nextReviewAt   DateTime     @default(now())
+  lastReviewedAt DateTime?
+  reviewCount    Int          @default(0)
+  set            FlashcardSet @relation(fields: [setId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, setId])
+  @@index([userId, nextReviewAt])
+}
+
+model Quiz {
+  id            String         @id @default(cuid())
+  documentId    String
+  userId        String
+  title         String
+  mode          String         @default("QUIZ")
+  difficulty    String         @default("medium")
+  questionCount Int            @default(5)
+  timeLimitSec  Int?
+  language      String         @default("en")
+  isDemo        Boolean        @default(false)
+  createdAt     DateTime       @default(now())
+  document      Document       @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questions     QuizQuestion[]
+  attempts      QuizAttempt[]
+
+  @@index([userId, documentId])
+}
+
+model QuizQuestion {
+  id            String @id @default(cuid())
+  quizId        String
+  userId        String
+  orderIndex    Int
+  type          String
+  prompt        String
+  optionsJson   String @default("[]")
+  correctAnswer String
+  explanation   String
+  topicTag      String @default("Core Concept")
+  difficulty    String @default("medium")
+  sourceRef     String @default("Page 1")
+  quiz          Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  user          User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([quizId, orderIndex])
+  @@index([userId])
+}
+
+model QuizAttempt {
+  id             String   @id @default(cuid())
+  quizId         String
+  userId         String
+  mode           String   @default("PRACTICE")
+  score          Int
+  totalQuestions Int
+  correctCount   Int
+  durationSec    Int      @default(0)
+  answersJson    String   @default("[]")
+  weakTopicsJson String   @default("[]")
+  isDemo         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  quiz           Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model QASet {
+  id         String   @id @default(cuid())
+  documentId String
+  userId     String
+  title      String
+  language   String   @default("en")
+  difficulty String   @default("medium")
+  isDemo     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items      QAItem[]
+
+  @@index([userId, documentId])
+}
+
+model QAItem {
+  id           String @id @default(cuid())
+  setId        String
+  userId       String
+  question     String
+  modelAnswer  String
+  questionType String @default("SHORT")
+  difficulty   String @default("medium")
+  sourceRef    String @default("Page 1")
+  set          QASet  @relation(fields: [setId], references: [id], onDelete: Cascade)
+  user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, setId])
+}
+
+model AudioAsset {
+  id            String   @id @default(cuid())
+  documentId    String
+  userId        String
+  sourceKind    String   @default("FULL")
+  language      String   @default("en")
+  translated    Boolean  @default(false)
+  voiceId       String
+  provider      String
+  contentHash   String
+  audioPath     String
+  durationSec   Int      @default(0)
+  sentencesJson String   @default("[]")
+  isDemo        Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  document      Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, contentHash, voiceId])
+  @@index([userId, documentId])
+}
+
+model TutorMessage {
+  id            String   @id @default(cuid())
+  documentId    String
+  userId        String
+  sessionKey    String
+  role          String
+  content       String
+  language      String   @default("en")
+  citationsJson String   @default("[]")
+  topicTag      String   @default("General")
+  isDemo        Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  document      Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, documentId, sessionKey])
+}
+
+model ActivityLog {
+  id           String    @id @default(cuid())
+  userId       String
+  documentId   String?
+  actionType   String
+  title        String
+  detail       String    @default("")
+  studyMinutes Int       @default(5)
+  isDemo       Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  document     Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+}
