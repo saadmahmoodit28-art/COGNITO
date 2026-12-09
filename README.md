@@ -40,7 +40,7 @@ COGNITO is a futuristic, bilingual (**English & Urdu RTL**) AI-powered learning 
    AUTH_SECRET="your-random-32-character-secret"
    NEXTAUTH_URL="http://localhost:3000"
    GEMINI_API_KEY="your-google-gemini-api-key"
-   GEMINI_MODEL="gemini-2.5-flash"
+   GEMINI_MODEL="gemini-3.5-flash-lite"
    TTS_PROVIDER="edge"
    GOOGLE_CLOUD_TTS_KEY=""
    ```

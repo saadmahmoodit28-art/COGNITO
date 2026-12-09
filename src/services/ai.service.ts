@@ -120,6 +120,45 @@ export function validateMcqItem(item: {
   return trimmed.includes(item.correctAnswer.trim().toLowerCase());
 }
 
+function sanitizeSchemaNode(node: unknown): Record<string, unknown> {
+  if (!node || typeof node !== "object" || Array.isArray(node)) {
+    return {};
+  }
+  const src = node as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+
+  if (typeof src.type === "string") out.type = src.type;
+  if (typeof src.description === "string") out.description = src.description;
+  if (typeof src.format === "string") out.format = src.format;
+  if (typeof src.nullable === "boolean") out.nullable = src.nullable;
+  if (typeof src.minimum === "number") out.minimum = src.minimum;
+  if (typeof src.maximum === "number") out.maximum = src.maximum;
+  if (Array.isArray(src.enum)) out.enum = src.enum;
+  if (Array.isArray(src.required)) out.required = src.required;
+
+  if (src.items && typeof src.items === "object" && !Array.isArray(src.items)) {
+    out.items = sanitizeSchemaNode(src.items);
+  }
+  if (Array.isArray(src.anyOf)) {
+    out.anyOf = src.anyOf.map((branch) => sanitizeSchemaNode(branch));
+  }
+  if (src.properties && typeof src.properties === "object" && !Array.isArray(src.properties)) {
+    const cleanProps: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(src.properties as Record<string, unknown>)) {
+      cleanProps[k] = sanitizeSchemaNode(v);
+    }
+    out.properties = cleanProps;
+  }
+
+  return out;
+}
+
+/** Converts a Zod schema into a Gemini-compatible OpenAPI Schema without unsupported JSON Schema keys. */
+export function toGeminiResponseSchema(schema: z.ZodTypeAny): SchemaUnion {
+  const raw = zodToJsonSchema(schema, { $refStrategy: "none" });
+  return sanitizeSchemaNode(raw) as unknown as SchemaUnion;
+}
+
 function getGeminiClient(): { ai: GoogleGenAI; model: string } {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
@@ -127,7 +166,7 @@ function getGeminiClient(): { ai: GoogleGenAI; model: string } {
       "GEMINI_API_KEY is not configured in .env. Add your Google Gemini API key to enable live AI generation."
     );
   }
-  const model = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+  const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
   return { ai: new GoogleGenAI({ apiKey }), model };
 }
 
@@ -149,8 +188,7 @@ async function generateStructured<T>(
   maxRetries = 2
 ): Promise<T> {
   const { ai, model } = getGeminiClient();
-  const jsonSchema = zodToJsonSchema(schema as z.ZodTypeAny) as Record<string, unknown>;
-  delete jsonSchema.$schema;
+  const responseSchema = toGeminiResponseSchema(schema as z.ZodTypeAny);
 
   let lastError: unknown;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -161,7 +199,7 @@ async function generateStructured<T>(
           contents: prompt,
           config: {
             responseMimeType: "application/json",
-            responseSchema: jsonSchema as unknown as SchemaUnion,
+            responseSchema,
             temperature: 0.25,
           },
         })

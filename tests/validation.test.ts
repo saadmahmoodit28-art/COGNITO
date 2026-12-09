@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateMcqItem } from "../src/services/ai.service";
+import { z } from "zod";
+import { toGeminiResponseSchema, validateMcqItem } from "../src/services/ai.service";
 import {
   batchSentencesForTts,
   buildAudioCacheHash,
@@ -51,4 +52,24 @@ test("EdgeNeuralTtsProvider resolves verified Urdu & English neural voices and s
   const h3 = buildAudioCacheHash("Hello world!", "en", "en-US-AriaNeural");
   assert.equal(h1, h2);
   assert.notEqual(h1, h3);
+});
+
+test("toGeminiResponseSchema strips additionalProperties and $schema recursively", () => {
+  const sample = z.object({
+    summary: z.string().min(10),
+    keyTerms: z
+      .array(
+        z.object({
+          term: z.string(),
+          definition: z.string(),
+        })
+      )
+      .min(1),
+  });
+  const cleaned = toGeminiResponseSchema(sample) as Record<string, unknown>;
+  const serialized = JSON.stringify(cleaned);
+  assert.equal(serialized.includes("additionalProperties"), false);
+  assert.equal(serialized.includes("$schema"), false);
+  assert.equal(cleaned.type, "object");
+  assert.ok(cleaned.properties);
 });
